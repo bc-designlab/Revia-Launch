@@ -1,9 +1,4 @@
-/* Review hero v4: a physical glass flower is being scanned and different kinds of memories appear around it.
-   Three independent timelines run inside one update(): a continuous top→bottom scan, three persistent
-   decorations with their own slow drift, and a calm content cycle (text → images → video → audio, one at a
-   time). Everything is a pure function of time, so seek, pause, reduced motion and loop resets need no timers
-   and nothing accumulates. The source model and the original site are unchanged. */
-
+/* The scan and memory cycle share one clock for pause, seek and reduced motion. */
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { gsap } from './vendor/gsap/gsap-core.js';
@@ -63,7 +58,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.setClearColor(0x000000, 0);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xeef0ff, 9, 16);
+
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 60);
 camera.position.set(0.15, 0.6, 7.7);
@@ -78,7 +73,7 @@ scene.add(key);
 const fill = new THREE.DirectionalLight(0xe2efff, .40);
 fill.position.set(4, 2.8, 5);
 scene.add(fill);
-const rim = new THREE.DirectionalLight(0xf0dcff, 0.85);
+const rim = new THREE.DirectionalLight(0xAFA6FF, 1.2);
 rim.position.set(-2.5, 3.5, -5);
 scene.add(rim);
 
@@ -101,14 +96,12 @@ const studioFaces = Array.from({ length: 6 }, (_, i) => {
 const studioCube = new THREE.CubeTexture(studioFaces); studioCube.needsUpdate = true; studioCube.colorSpace = THREE.SRGBColorSpace;
 const pmrem = new THREE.PMREMGenerator(renderer); const studio = pmrem.fromCubemap(studioCube); scene.environment = studio.texture; studioCube.dispose(); pmrem.dispose();
 
-/* ---------- scan highlight + glass edge injected into the flower material ---------- */
+/* ---------- scan highlight injected into the flower material ---------- */
 const scanU = {
   uScanY: { value: 10 },
   uScanStrength: { value: 0 },
   uScanWidth: { value: 0.30 },
   uScanColor: { value: new THREE.Color('#7fe4ff') },
-  uEdgeColor: { value: new THREE.Color('#9479c4') },
-  uEdgeAlpha: { value: 1.0 },
 };
 function applyScan(mat) {
   mat.onBeforeCompile = (shader) => {
@@ -117,12 +110,8 @@ function applyScan(mat) {
       .replace('#include <common>', '#include <common>\nvarying float vScanY;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvScanY = (modelMatrix * vec4(transformed, 1.0)).y;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vScanY;\nuniform float uScanY;\nuniform float uScanStrength;\nuniform float uScanWidth;\nuniform vec3 uScanColor;\nuniform vec3 uEdgeColor;\nuniform float uEdgeAlpha;')
+      .replace('#include <common>', '#include <common>\nvarying float vScanY;\nuniform float uScanY;\nuniform float uScanStrength;\nuniform float uScanWidth;\nuniform vec3 uScanColor;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        // Glass edge: deeper lavender and higher alpha at grazing angles define petal rims and overlaps.
-        float glassFresnel = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.2);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uEdgeColor, glassFresnel * 0.90);
-        diffuseColor.a = mix(diffuseColor.a, uEdgeAlpha, glassFresnel);
         // Localized petal highlight under the passing scan bar (surface only).
         float scanBand = 1.0 - smoothstep(0.0, uScanWidth, abs(vScanY - uScanY));
         float scanned = smoothstep(0.0, 0.45, vScanY - uScanY);
@@ -138,38 +127,27 @@ const flower = new THREE.Group(); scene.add(flower);
 const FLOWER_CENTER = new THREE.Vector3(0, 0.05, 0);
 let gltf; try { gltf = await new GLTFLoader().loadAsync('assets/flower-smooth-satin.glb'); } catch (error) { fallbackEl.hidden = false; canvas.hidden = true; console.error('[revia-hero] GLB load failed', error); throw error; }
 stage.dataset.modelDecodedMs = performance.now().toFixed(1);
-const FLOWER_HEIGHT = 3.72; // world units; fit4 used 3.29
+const FLOWER_HEIGHT = 4.4; // world units
 const imported = gltf.scene, box = new THREE.Box3().setFromObject(imported), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3()), scale = FLOWER_HEIGHT / size.y;
 imported.scale.setScalar(scale); imported.position.set(-center.x * scale, -2.25 - box.min.y * scale, -center.z * scale); imported.rotation.y = .62 + Math.PI;
-/* Pale pink/lavender glass without a physical transmission pass (it sampled black behind the transparent
-   canvas and is the costliest path on mobile). Translucency comes from alpha with a fresnel edge, and a depth
-   prepass makes the layered petals read as one smooth solid volume instead of self-sorting seams. */
-const glassMeshes = [];
-imported.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.material = applyScan(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0xc7a1da), roughness: .34, metalness: 0, transparent: true, opacity: .85, depthWrite: false, ior: 1.45, specularIntensity: .9, specularColor: new THREE.Color(0xfff3fb), clearcoat: 1, clearcoatRoughness: .16, iridescence: .5, iridescenceIOR: 1.28, iridescenceThicknessRange: [120, 460], envMapIntensity: .95, side: THREE.FrontSide })); glassMeshes.push(o); } });
+const sculpt = imported.children.find(node => node.isMesh && node.name.startsWith('tripo_node'));
+sculpt.material = applyScan(new THREE.MeshPhysicalMaterial({
+  color: 0x9D95FF, emissive: 0x3B30D8, emissiveIntensity: 0.55,
+  roughness: 0.16, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05,
+  iridescence: 0.15, transparent: false, opacity: 1
+}));
 flower.add(imported);
 // Pin the actual foot of the sculpt to the stage anchor, not its bounding-box center.
 flower.updateMatrixWorld(true); const sculptBounds = new THREE.Box3().setFromObject(imported); const rootLocal = new THREE.Vector3(); let rootSamples = 0; const point = new THREE.Vector3();
 imported.traverse(o => { if (!o.isMesh) return; const pos = o.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { point.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); if (point.y <= sculptBounds.min.y + .012) { rootLocal.x += point.x; rootLocal.z += point.z; rootSamples++; } } });
 rootLocal.x /= Math.max(rootSamples, 1); rootLocal.z /= Math.max(rootSamples, 1); rootLocal.y = sculptBounds.min.y;
 const prepassMat = new THREE.MeshBasicMaterial({ colorWrite: false });
-glassMeshes.forEach(o => { const pre = new THREE.Mesh(o.geometry, prepassMat); pre.name = 'glass-depth-prepass'; o.add(pre); });
+const prepass = new THREE.Mesh(sculpt.geometry, prepassMat);
+prepass.name = 'glass-depth-prepass';
+prepass.visible = false;
+sculpt.add(prepass);
 const flowerWidth = sculptBounds.max.x - sculptBounds.min.x;
-stage.dataset.rooted = 'true'; stage.dataset.flowerAngle = String(.62 + Math.PI); stage.dataset.model = 'flower-smooth-satin.glb'; stage.dataset.flowerHeight = String(FLOWER_HEIGHT); stage.dataset.material = 'tinted-glass-prepass'; stage.dataset.choreography = 'continuous-scan · persistent-decor · text-images-video-audio';
-
-/* ---------- ground shadows (offline textures, no shadow maps) ---------- */
-function radialTexture(size, stops) {
-  const c = document.createElement('canvas'); c.width = c.height = size; const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  stops.forEach(([o, col]) => g.addColorStop(o, col)); ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-const SHADOW_K = FLOWER_HEIGHT / 3.29;
-const contact = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: radialTexture(256, [[0, 'rgba(70,58,150,0.34)'], [0.45, 'rgba(70,58,150,0.13)'], [1, 'rgba(70,58,150,0)']]), transparent: true, depthWrite: false }));
-contact.rotation.x = -Math.PI / 2; contact.scale.set(.50 * SHADOW_K, .40 * SHADOW_K, .50 * SHADOW_K); scene.add(contact);
-const castMap = new THREE.TextureLoader().load('assets/flower-cast-shadow.png?v=opposite3', () => { needsRender = true; });
-const castShadow = new THREE.Mesh(new THREE.PlaneGeometry(9.87, 9.87), new THREE.MeshBasicMaterial({ map: castMap, transparent: true, opacity: .24, depthWrite: false, toneMapped: false }));
-castShadow.material.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n diffuseColor.a *= smoothstep(0.0,0.12,min(min(vMapUv.x,1.0-vMapUv.x),min(vMapUv.y,1.0-vMapUv.y)));'); };
-castShadow.rotation.x = -Math.PI / 2; castShadow.scale.setScalar(SHADOW_K); scene.add(castShadow);
+stage.dataset.rooted = 'true'; stage.dataset.flowerAngle = String(.62 + Math.PI); stage.dataset.model = 'flower-smooth-satin.glb'; stage.dataset.flowerHeight = String(FLOWER_HEIGHT); stage.dataset.material = 'indigo'; stage.dataset.choreography = 'continuous-scan · images-video-audio-text';
 
 /* ---------- continuous scan bar: slim lavender→cyan light, flower-wide, in front of the flower ---------- */
 const scanGroup = new THREE.Group(); scene.add(scanGroup);
@@ -192,11 +170,15 @@ const SANS = '"Inter", system-ui, -apple-system, sans-serif';
 const PX_PER_UNIT = 600;
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath(); }
 function chip(ctx, x, y, text, bg, fg) { ctx.font = `700 30px ${SANS}`; const w = ctx.measureText(text).width + 44; rr(ctx, x, y, w, 50, 25); ctx.fillStyle = bg; ctx.fill(); ctx.fillStyle = fg; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.letterSpacing = '4px'; ctx.fillText(text, x + 22, y + 26); ctx.letterSpacing = '0px'; return w; }
-function drawFrost(ctx, W, H) {
-  ctx.save(); rr(ctx, 0, 0, W, H, 28); ctx.clip();
-  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,255,255,.60)'); g.addColorStop(.5, 'rgba(249,246,255,.44)'); g.addColorStop(1, 'rgba(230,243,252,.52)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  for (const [x, y, r, col] of [[W * .12, H * .82, W * .65, 'rgba(194,236,246,.20)'], [W * .85, H * .15, W * .6, 'rgba(244,207,232,.18)']]) { const a = ctx.createRadialGradient(x, y, 0, x, y, r); a.addColorStop(0, col); a.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = a; ctx.fillRect(0, 0, W, H); }
-  rr(ctx, 1, 1, W - 2, H - 2, 28); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+function drawFrost(ctx, W, H, width) {
+  // Convert a CSS pixel into texture units at the current card size.
+  const line = W / Math.max(1, width);
+  rr(ctx, line / 2, line / 2, W - line, H - line, 28);
+  ctx.fillStyle = 'rgba(20,18,50,.72)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(180,174,255,.25)';
+  ctx.lineWidth = line;
+  ctx.stroke();
 }
 function drawCoverPhoto(ctx, x, y, w, h, dim = 0) {
   if (photoReady) { const ir = photo.width / photo.height, r = w / h; let sw, sh; if (ir > r) { sh = photo.height; sw = sh * r; } else { sw = photo.width; sh = sw / r; } ctx.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) / 2, sw, sh, x, y, w, h); }
@@ -233,63 +215,56 @@ fetch('assets/hero-media.json').then(r => r.ok ? r.json() : null).then(cfg => {
 
 /* ---------- extruded memory text: real TextGeometry from the page's own Inter outlines ---------- */
 const fontLoader = new FontLoader();
-const [FONT_SEMI, FONT_MED] = await Promise.all([fontLoader.loadAsync('assets/fonts/inter-semibold-typeface.json'), fontLoader.loadAsync('assets/fonts/inter-medium-typeface.json')]);
+const FONT_SEMI = await fontLoader.loadAsync('assets/fonts/inter-semibold-typeface.json');
 const TEXT_LINES = [
-  { text: 'From the garden, June.', font: FONT_SEMI, size: .24, depth: .040, bevel: .007, front: 0x8f76c9, side: 0x66519c },
-  { text: 'Picked the morning you moved in.', font: FONT_MED, size: .115, depth: .024, bevel: .004, front: 0xac9bd6, side: 0x8572b4 },
+  { text: 'From the garden, June.', font: FONT_SEMI, size: .24, depth: .040, bevel: .007, front: 0xF2F0FF, side: 0xF2F0FF },
 ];
 stage.dataset.textGeometry = 'extruded-inter';
 
 /* ---------- content items (one stage at a time) ---------- */
 const ITEM_DEFS = [
-  { key: 'text', stage: 'text', kind: 'text3d', delay: 0, w: 2.9, h: .5, screen: [.10, .58], width: .52, mobile: { screen: [.02, .70], width: .90 }, z: .10, yaw: -.16, roll: -.01, phase: 0, still: true },
+  { key: 'text', stage: 'text', kind: 'text3d', delay: 0, w: 2.9, h: .5, screen: [0, .86], width: .45, mobile: { screen: [.02, .80], width: .80 }, z: .10, yaw: -.16, roll: -.01, phase: 0, still: true },
   { key: 'photo-a', stage: 'images', kind: 'photo', photo: 0, delay: 0, w: 1.36, h: 1.06, screen: [.40, .40], width: .30, mobile: { screen: [.26, .46], width: .46 }, z: .20, yaw: -.10, roll: -.03, phase: .9, still: true, stillScreen: [.46, .20], stillMobileScreen: [.24, .24] },
   { key: 'photo-b', stage: 'images', kind: 'photo', photo: 1, delay: .3, w: 1.36, h: 1.06, screen: [-.30, .70], width: .23, mobile: { screen: [-.36, .86], width: .34 }, z: .34, yaw: .12, roll: .04, phase: 2.1, still: true, stillScreen: [.76, -.14], stillMobileScreen: [.66, -.20] },
   { key: 'photo-c', stage: 'images', kind: 'photo', photo: 2, delay: .6, w: 1.36, h: 1.06, screen: [.72, -.28], width: .22, mobile: { screen: [.66, -.02], width: .34 }, z: .46, yaw: -.08, roll: -.04, phase: 3.3, still: true, stillScreen: [.34, -.50], stillMobileScreen: [.30, -.46] },
   { key: 'video', stage: 'video', kind: 'video', delay: 0, w: 1.64, h: 1.01, screen: [.44, .10], width: .46, mobile: { screen: [.30, .42], width: .80 }, z: .22, yaw: -.10, roll: -.03, phase: 1.5, still: false },
   { key: 'audio', stage: 'audio', kind: 'audio', delay: 0, w: 1.45, h: .69, screen: [.42, -.04], width: .42, mobile: { screen: [.30, .40], width: .82 }, z: .30, yaw: .08, roll: -.04, phase: 2.7, still: false },
 ];
-/* Persistent decorations: visible through the whole loop, slow independent drift, never faded or repositioned. */
-const DECOR_DEFS = [
-  { key: 'chat', shape: 'chat', size: .56, screen: [-.76, -.52], mobile: { screen: [.70, -.64], k: .72 }, z: .02, phase: .6, yaw: -.22 },
-  { key: 'sparkle', shape: 'sparkle', color: '#f3c9dc', size: .27, screen: [.90, .72], mobile: { screen: [.30, -.86], k: .8 }, z: .16, phase: 2.1, yaw: .3 },
-  { key: 'sphere', shape: 'sphere', color: '#bfe9e1', size: .19, screen: [.84, -.80], mobile: { screen: [.86, -.86], k: .9 }, z: -.12, phase: 3.4, yaw: 0 },
-];
-
 /* ---------- drawing each format ---------- */
 const DRAW = {
   photo(item, ctx, W, H) {
     ctx.clearRect(0, 0, W, H); const p = PHOTOS[item.photo];
-    ctx.save(); rr(ctx, 0, 0, W, H, 26); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fillRect(0, 0, W, H); ctx.restore();
+    drawFrost(ctx, W, H, item.pixelWidth);
     ctx.save(); rr(ctx, 26, 26, W - 52, H - 150, 18); ctx.clip(); p.draw(ctx, 26, 26, W - 52, H - 150); ctx.restore();
-    ctx.fillStyle = '#2a2358'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = `italic 400 50px ${SERIF}`; ctx.fillText(p.caption, 34, H - 54);
-    if (item.photo === 0) chip(ctx, 44, 44, 'IMAGE', 'rgba(255,255,255,0.92)', '#c4467a');
+    ctx.fillStyle = '#ECEAFF'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = `italic 400 50px ${SERIF}`; ctx.fillText(p.caption, 34, H - 54);
+    if (item.photo === 0) chip(ctx, 44, 44, 'IMAGE', 'rgba(20,18,50,.72)', '#ECEAFF');
   },
   video(item, ctx, W, H) {
     ctx.clearRect(0, 0, W, H); const live = media.videoReady && media.video;
-    ctx.save(); rr(ctx, 0, 0, W, H, 26); ctx.clip();
+    drawFrost(ctx, W, H, item.pixelWidth);
+    ctx.save(); rr(ctx, 12, 12, W - 24, H - 24, 20); ctx.clip();
     if (live) { try { ctx.drawImage(media.video, 0, 0, W, H); } catch { drawCoverPhoto(ctx, 0, 0, W, H, .25); } } else drawCoverPhoto(ctx, 0, 0, W, H, .30);
     const g = ctx.createLinearGradient(0, H * .55, 0, H); g.addColorStop(0, 'rgba(20,14,60,0)'); g.addColorStop(1, 'rgba(20,14,60,0.6)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
-    chip(ctx, 34, 34, 'VIDEO', 'rgba(255,255,255,0.92)', '#3f4fc9');
+    chip(ctx, 34, 34, 'VIDEO', 'rgba(20,18,50,.72)', '#ECEAFF');
     const cx = W / 2, cy = H / 2 - 10; ctx.beginPath(); ctx.arc(cx, cy, 64, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.86)'; ctx.fill();
     ctx.beginPath(); ctx.moveTo(cx - 18, cy - 28); ctx.lineTo(cx + 30, cy); ctx.lineTo(cx - 18, cy + 28); ctx.closePath(); ctx.fillStyle = '#4e3fc9'; ctx.fill();
     const prog = live ? (media.video.duration ? media.video.currentTime / media.video.duration : 0) : 0;
     rr(ctx, 34, H - 54, W - 68, 6, 3); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill(); if (prog > 0) { rr(ctx, 34, H - 54, (W - 68) * prog, 6, 3); ctx.fillStyle = '#fff'; ctx.fill(); }
-    ctx.font = `600 28px ${SANS}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `600 28px ${SANS}`; ctx.fillStyle = '#ECEAFF'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.fillText('First bloom', 34, H - 72); // no footage is bundled: this stays a still frame until a clip is named in hero-media.json
   },
   audio(item, ctx, W, H, _layer, prog, playing) {
-    ctx.clearRect(0, 0, W, H); drawFrost(ctx, W, H);
-    chip(ctx, 36, 34, 'AUDIO', '#dcf7ef', '#1f8f72');
-    ctx.fillStyle = '#2a2358'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = `600 38px ${SANS}`;
+    ctx.clearRect(0, 0, W, H); drawFrost(ctx, W, H, item.pixelWidth);
+    chip(ctx, 36, 34, 'AUDIO', 'rgba(20,18,50,.72)', '#ECEAFF');
+    ctx.fillStyle = '#ECEAFF'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = `600 38px ${SANS}`;
     ctx.fillText('Voice note', 36, 146);
-    ctx.font = `500 28px ${SANS}`; ctx.fillStyle = '#8b86ad'; const total = media.audioFileReady && media.audioFile.duration ? media.audioFile.duration : 4; const mm = (s) => `0:${String(Math.max(0, Math.round(s))).padStart(2, '0')}`;
+    ctx.font = `500 28px ${SANS}`; ctx.fillStyle = '#ECEAFF'; const total = media.audioFileReady && media.audioFile.duration ? media.audioFile.duration : 4; const mm = (s) => `0:${String(Math.max(0, Math.round(s))).padStart(2, '0')}`;
     ctx.fillText(`${mm(prog * total)} / ${mm(total)}`, 246, 146);
     const n = 44, x0 = 36, x1 = W - 36, mid = H - 118, gap = (x1 - x0) / n;
     const base = [8, 14, 26, 20, 34, 44, 30, 40, 24, 16, 10, 7, 14, 22, 36, 42, 30, 22, 14, 8, 6, 10, 16, 24, 14, 8, 5, 12, 20, 30, 38, 26, 18, 12, 9, 15, 24, 18, 11, 7, 5, 9, 13, 7];
     const grad = ctx.createLinearGradient(x0, 0, x1, 0); grad.addColorStop(0, '#1f8f72'); grad.addColorStop(.6, '#2fb9d6'); grad.addColorStop(1, '#6c5ce7'); ctx.fillStyle = grad;
     for (let i = 0; i < n; i++) { const amp = base[i] * (playing ? 0.7 + 0.3 * Math.sin(prog * 40 + i * 0.6) : 1) * 2.1; const x = x0 + i * gap + gap * .2; ctx.globalAlpha = i / n < prog ? 1 : 0.38; rr(ctx, x, mid - amp, gap * .55, amp * 2, 4); ctx.fill(); }
-    ctx.globalAlpha = 1; const px = x0 + (x1 - x0) * prog; ctx.fillStyle = '#2a2358'; rr(ctx, px - 2, mid - 100, 4, 200, 2); ctx.fill();
+    ctx.globalAlpha = 1; const px = x0 + (x1 - x0) * prog; ctx.fillStyle = '#ECEAFF'; rr(ctx, px - 2, mid - 100, 4, 200, 2); ctx.fill();
   },
 };
 
@@ -310,7 +285,7 @@ items = ITEM_DEFS.map((def, i) => {
       const front = new THREE.MeshPhysicalMaterial({ color: ln.front, roughness: .48, metalness: 0, clearcoat: .35, clearcoatRoughness: .45, sheen: .25, sheenColor: new THREE.Color(0xffffff), envMapIntensity: .55, transparent: true });
       const side = new THREE.MeshPhysicalMaterial({ color: ln.side, roughness: .6, metalness: 0, envMapIntensity: .4, transparent: true });
       const mesh = new THREE.Mesh(geo, [front, side]); mesh.position.y = y; group.add(mesh); meshes.push(mesh); item.mats.push(front, side);
-      y -= h + (idx === 0 ? ln.size * .62 : 0); maxW = Math.max(maxW, w);
+      y -= h + (idx < TEXT_LINES.length - 1 ? ln.size * .62 : 0); maxW = Math.max(maxW, w);
     });
     const totalH = -y; group.children.forEach(m => { m.position.y += totalH / 2; }); // centre the block vertically
     item.w = maxW; item.h = totalH; item.textMeshes = meshes;
@@ -318,7 +293,7 @@ items = ITEM_DEFS.map((def, i) => {
     item.draw = null; item.dirty = false;
   } else {
     const bodyGeo = new THREE.ExtrudeGeometry((() => { const s = new THREE.Shape(); const w = def.w, h = def.h, r = .08, x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; })(), { depth: .035, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 3, curveSegments: 14 });
-    const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .72, metalness: 0, transparent: true, opacity: .42, depthWrite: false, toneMapped: false, envMapIntensity: .55 });
+    const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0x141232, roughness: .72, metalness: 0, transparent: true, opacity: .12, depthWrite: false, toneMapped: false, envMapIntensity: .55 });
     group.add(new THREE.Mesh(bodyGeo, bodyMat));
     const faceMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(def.w, def.h), faceMat); face.position.z = .035 + .012 + .002; group.add(face);
@@ -326,56 +301,17 @@ items = ITEM_DEFS.map((def, i) => {
     item.box = { x: def.w / 2 + .014, y: def.h / 2 + .014, z0: -.014, z1: .052 };
     item.draw = (prog = 0, playing = false) => { DRAW[def.kind](item, ctx, cv.width, cv.height, 0, prog, playing); tex.needsUpdate = true; item.dirty = false; };
   }
-  item.setOpacity = (o) => { item.mats.forEach(m => m.opacity = o); if (item.bodyMat) item.bodyMat.opacity = .42 * o; };
+  item.setOpacity = (o) => { item.mats.forEach(m => m.opacity = o); if (item.bodyMat) item.bodyMat.opacity = .12 * o; };
   return item;
 });
 
-/* ---------- persistent decorations ---------- */
-const toyMat = (hex) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(hex), roughness: .52, metalness: 0, clearcoat: .32, clearcoatRoughness: .5, sheen: .35, sheenRoughness: .7, sheenColor: new THREE.Color(0xffffff), envMapIntensity: .6 });
-function starShape(points, R, r) { const s = new THREE.Shape(); for (let i = 0; i < points * 2; i++) { const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2, rad = i % 2 ? r : R; const x = Math.cos(a) * rad, y = Math.sin(a) * rad; i ? s.lineTo(x, y) : s.moveTo(x, y); } s.closePath(); return s; }
-/* Double speech bubble modelled from the reference: a larger rounded bubble behind (upper left), a smaller one in
-   front (lower right), puffy convex faces from deep bevels, short rounded tails, raised ivory dots. */
-function makeChat(S) {
-  const g = new THREE.Group();
-  const bubble = (rx, ry, depth, color, tailDir) => {
-    const shape = new THREE.Shape(); shape.absellipse(0, 0, rx, ry, 0, Math.PI * 2, false, 0);
-    const bevel = Math.min(rx, ry) * .30;
-    const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: depth * 1.7, bevelSize: bevel, bevelSegments: 14, curveSegments: 56 }); geo.center();
-    const mat = toyMat(color); const body = new THREE.Mesh(geo, mat);
-    // tail: short asymmetric rounded wedge drawn flat (no edge-on rotation), tucked under the rim, same material
-    const tail = new THREE.Shape(); const tw = ry * .72, tl = ry * .70;
-    tail.moveTo(-tw * .55, ry * .10); tail.quadraticCurveTo(-tw * .62, -tl * .55, -tw * .30, -tl); tail.quadraticCurveTo(-tw * .05, -tl * .55, tw * .40, ry * .02); tail.quadraticCurveTo(0, ry * .22, -tw * .55, ry * .10);
-    const tgeo = new THREE.ExtrudeGeometry(tail, { depth: depth * .8, bevelEnabled: true, bevelThickness: depth * .9, bevelSize: tw * .14, bevelSegments: 8, curveSegments: 24 }); tgeo.center();
-    const tailMesh = new THREE.Mesh(tgeo, mat); tailMesh.position.set(tailDir * rx * .52, -ry * .82, -depth * .1); tailMesh.scale.x = -tailDir;
-    const grp = new THREE.Group(); grp.add(body, tailMesh); grp.userData.front = depth / 2 + depth * 1.7; return grp;
-  };
-  const back = bubble(S * .36, S * .32, S * .10, '#a9c8ee', -1); back.position.set(-S * .13, S * .13, 0);
-  const front = bubble(S * .26, S * .23, S * .10, '#f1cd7f', 1); front.position.set(S * .19, -S * .14, S * .20);
-  const dotMat = toyMat('#fff8ec'); dotMat.roughness = .45;
-  const dot = (r, x, y, parent, z) => { const d = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), dotMat); d.scale.z = .55; d.position.set(x, y, z - r * .12); parent.add(d); };
-  [-1, 1].forEach(k => dot(S * .052, k * S * .10, S * .0, back, back.userData.front));
-  [-1, 0, 1].forEach(k => dot(S * .040, k * S * .085, -S * .005, front, front.userData.front));
-  // subtle contact shadow behind the icon
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(S * 1.25, S * .9), new THREE.MeshBasicMaterial({ map: radialTexture(128, [[0, 'rgba(60,48,120,0.28)'], [.5, 'rgba(60,48,120,0.09)'], [1, 'rgba(60,48,120,0)']]), transparent: true, depthWrite: false, toneMapped: false }));
-  shadow.position.set(S * .06, -S * .16, -S * .30); g.add(shadow, back, front);
-  return { group: g, box: { x: S * .60, y: S * .56, z0: -S * .32, z1: S * .34 } };
-}
-const decor = DECOR_DEFS.map((def) => {
-  const S = def.size; let built;
-  if (def.shape === 'chat') built = makeChat(S);
-  else if (def.shape === 'sparkle') { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(starShape(4, S * .5, S * .15), { depth: S * .10, bevelEnabled: true, bevelThickness: S * .06, bevelSize: S * .05, bevelSegments: 6 }), toyMat(def.color)); m.geometry.center(); const g = new THREE.Group(); g.add(m); built = { group: g, box: { x: S * .55, y: S * .55, z0: -S * .15, z1: S * .15 } }; }
-  else { const m = new THREE.Mesh(new THREE.SphereGeometry(S * .5, 40, 28), toyMat(def.color)); const g = new THREE.Group(); g.add(m); built = { group: g, box: { x: S * .52, y: S * .52, z0: -S * .52, z1: S * .52 } }; }
-  built.group.visible = true; scene.add(built.group);
-  return { ...def, group: built.group, box: built.box, persistent: true };
-});
-const allBodies = [...items, ...decor];
+
 
 /* ---------- content timeline (GSAP) ----------
    One paused master timeline owns every content entrance, hold and exit. It tweens plain state objects
    (item.anim.enter / item.anim.exit), never Three.js objects directly, and it is advanced from the single
    render loop with master.time(t) — GSAP's own ticker never runs it, so there is exactly one clock, seeking
-   is deterministic, and pausing (hidden tab, off-screen) resumes without a jump. The scan bar, the decorations'
-   drift and the hover response stay on the frame loop because they are continuous functions of absolute time
+   is deterministic, and pausing (hidden tab, off-screen) resumes without a jump. The scan bar and the hover response stay on the frame loop because they are continuous functions of absolute time
    and must not reset at content transitions. See GSAP-ANIMATION-GUIDE.md. */
 const master = gsap.timeline({ paused: true });
 items.forEach((item) => {
@@ -408,7 +344,6 @@ stage.dataset.soundState = 'muted';
 
 /* ---------- timeline state ---------- */
 function itemState(def, t, still) {
-  if (def.persistent) return { visible: true, enter: 1, raw: 1, exit: 0 };
   if (still) { const show = def.still !== false && !(def.stillMobile === false && isMobile); return { visible: show, enter: 1, exit: 0, raw: 1 }; }
   const e = def.anim.enter, x = def.anim.exit;
   if (e <= 0 || x >= 1) return { visible: false };
@@ -420,8 +355,8 @@ const tmpV = new THREE.Vector3(), driftV = new THREE.Vector3(), start = new THRE
 let isMobile = false;
 function slotPosition(body, t, out, still) {
   const target = still && body.stillTarget ? body.stillTarget : body.target;
-  const tt = still ? STILL_TIME : t, ph = body.phase || 0, k = body.persistent ? .55 : 1;
-  return out.copy(target).add(driftV.set(4 * k * body.unitsPerPixel * Math.sin(tt * .42 * k + ph), 5 * k * body.unitsPerPixel * Math.sin(tt * .56 * k + ph), .03 * Math.sin(tt * .37 + ph)));
+  const tt = still ? STILL_TIME : t, ph = body.phase || 0;
+  return out.copy(target).add(driftV.set(4 * body.unitsPerPixel * Math.sin(tt * .42 + ph), 5 * body.unitsPerPixel * Math.sin(tt * .56 + ph), .03 * Math.sin(tt * .37 + ph)));
 }
 
 function update(t, ts, still) {
@@ -445,33 +380,25 @@ function update(t, ts, still) {
   if (media.video) { const inVideo = !still && !paused && stageKey === 'video'; if (inVideo && media.video.paused && media.videoReady) media.video.play().catch(() => { }); if (!inVideo && !media.video.paused) { media.video.pause(); media.video.currentTime = 0; } }
 
   const visibleKeys = [];
-  allBodies.forEach((body) => {
+  items.forEach((body) => {
     const st = itemState(body, t, still);
     if (!st.visible) { body.group.visible = false; if (body.hover) { body.hover.set(0, 0, 0); body.hoverTarget.set(0, 0, 0); if (stage.dataset.hoveredFormat === body.key) { stage.dataset.hoveredFormat = ''; canvas.style.cursor = 'default'; } } return; }
     body.group.visible = true; visibleKeys.push(body.key);
-    slotPosition(body, body.persistent ? ts : t, tmpV, still);
-    if (body.persistent) {
-      body.group.position.copy(tmpV);
-      body.group.scale.setScalar(body.baseScale);
-      body.group.lookAt(camera.position);
-      const tt = still ? STILL_TIME : ts, ph = body.phase || 0;
-      body.group.rotateY(body.yaw + .10 * Math.sin(tt * .26 + ph)); body.group.rotateZ(.06 * Math.sin(tt * .21 + ph)); body.group.rotateX(.05 * Math.sin(tt * .19 + ph));
-    } else {
-      // content emerges just in front of the bloom, already on the separated foreground plane
-      start.copy(tmpV).sub(FLOWER_CENTER).normalize().multiplyScalar(.45).add(FLOWER_CENTER);
-      start.y = flower.position.y + rootLocal.y + FLOWER_HEIGHT * .78;
-      start.project(camera); revealRay.set(start.x, start.y, .5).unproject(camera).sub(camera.position).normalize();
-      start.copy(camera.position).addScaledVector(revealRay, (body.z - camera.position.z) / revealRay.z);
-      body.group.position.lerpVectors(start, tmpV, st.enter);
-      body.hover.lerp(body.hoverTarget, .085); body.group.position.add(body.hover);
-      const sc = (.9 + .1 * st.enter) * (1 - .06 * st.exit); // restrained: no overshoot, no zoom
-      body.group.scale.setScalar(Math.max(.001, sc) * body.baseScale);
-      body.setOpacity(st.enter * (1 - st.exit));
-      body.group.position.y += st.exit * body.unitsPerPixel * 10;
-      body.group.lookAt(camera.position);
-      const tt = still ? STILL_TIME : t, ph = body.phase || 0;
-      body.group.rotateY(body.yaw + .02 * Math.sin(tt * .5 + ph) + body.hover.x / body.unitsPerPixel * .004); body.group.rotateX(.02 * Math.sin(tt * .45 + ph) - body.hover.y / body.unitsPerPixel * .004); body.group.rotateZ(body.roll + .012 * Math.sin(tt * .35 + ph));
-    }
+    slotPosition(body, t, tmpV, still);
+    // content emerges just in front of the bloom, already on the separated foreground plane
+    start.copy(tmpV).sub(FLOWER_CENTER).normalize().multiplyScalar(.45).add(FLOWER_CENTER);
+    start.y = flower.position.y + rootLocal.y + FLOWER_HEIGHT * .78;
+    start.project(camera); revealRay.set(start.x, start.y, .5).unproject(camera).sub(camera.position).normalize();
+    start.copy(camera.position).addScaledVector(revealRay, (body.z - camera.position.z) / revealRay.z);
+    body.group.position.lerpVectors(start, tmpV, st.enter);
+    body.hover.lerp(body.hoverTarget, .085); body.group.position.add(body.hover);
+    const sc = (.9 + .1 * st.enter) * (1 - .06 * st.exit); // restrained: no overshoot, no zoom
+    body.group.scale.setScalar(Math.max(.001, sc) * body.baseScale);
+    body.setOpacity(st.enter * (1 - st.exit));
+    body.group.position.y += st.exit * body.unitsPerPixel * 10;
+    body.group.lookAt(camera.position);
+    const tt = still ? STILL_TIME : t, ph = body.phase || 0;
+    body.group.rotateY(body.yaw + .02 * Math.sin(tt * .5 + ph) + body.hover.x / body.unitsPerPixel * .004); body.group.rotateX(.02 * Math.sin(tt * .45 + ph) - body.hover.y / body.unitsPerPixel * .004); body.group.rotateZ(body.roll + .012 * Math.sin(tt * .35 + ph));
     containBody(body);
     if (body.kind === 'audio') { const playing = !!activeSound; if (body.dirty || (!still && (t < body.lastDraw || t - body.lastDraw >= 1 / 24))) { body.draw(still ? .42 : audioProg, playing); body.lastDraw = t; } }
     else if (body.kind === 'video') { if (body.dirty || (media.videoReady && !still && t - body.lastDraw >= 1 / 24)) { body.draw(); body.lastDraw = t; } }
@@ -484,14 +411,14 @@ function update(t, ts, still) {
   stage.dataset.visibleFormats = visibleKeys.join(','); stage.dataset.cycle = String(Math.floor(elapsed / 1000 / CYCLE)); stage.dataset.loopDuration = String(CYCLE);
   stage.dataset.hoverAmount = Math.max(...items.map(c => c.hover.length())).toFixed(3);
   if (params.has('qa')) {
-    stage.dataset.cardBounds = JSON.stringify(allBodies.filter(c => c.group.visible).map(c => ({ key: c.key, ...c.screenBounds })));
+    stage.dataset.cardBounds = JSON.stringify(items.filter(c => c.group.visible).map(c => ({ key: c.key, ...c.screenBounds })));
     stage.dataset.flowerFront = flowerFront.toFixed(3);
-    const vis = allBodies.filter(c => c.group.visible); stage.dataset.minDepthGap = vis.length ? Math.min(...vis.map(c => c.screenBounds.minZ - flowerFront)).toFixed(3) : '';
+    const vis = items.filter(c => c.group.visible); stage.dataset.minDepthGap = vis.length ? Math.min(...vis.map(c => c.screenBounds.minZ - flowerFront)).toFixed(3) : '';
   }
 }
 
 /* Project each body's transformed box, then keep it inside the canvas with padding. Covers bevel, reveal
-   overshoot, yaw/roll, hover and continuous drift, for cards, typography and decorations alike. */
+   overshoot, yaw/roll, hover and continuous drift, for cards and typography. */
 let flowerFront = 0;
 const fitPoint = new THREE.Vector3(), fitCameraPoint = new THREE.Vector3(), viewRight = new THREE.Vector3(), viewUp = new THREE.Vector3();
 function projectedBounds(body) {
@@ -531,17 +458,16 @@ function resize() {
   camera.fov = Math.max(44, Math.min(isMobile ? 62 : 74, fromWidth)); camera.updateProjectionMatrix();
   camera.lookAt(LOOK_AT); camera.updateMatrixWorld(true);
   viewRight.set(1, 0, 0).applyQuaternion(camera.quaternion); viewUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
-  // Root anchor: 36% / 27% across, 87% down the stage. Bloom raised into the annotated oval, foot grounded.
-  const ray = new THREE.Vector3(isMobile ? -.46 : -.28, -.74, .5).unproject(camera).sub(camera.position).normalize(); const anchor = camera.position.clone().addScaledVector(ray, -camera.position.z / ray.z);
+  // Root anchor: 49% / 36% across, 87% down the stage. Bloom raised into the annotated oval, foot grounded.
+  const ray = new THREE.Vector3(isMobile ? -.28 : -.02, -.74, .5).unproject(camera).sub(camera.position).normalize(); const anchor = camera.position.clone().addScaledVector(ray, -camera.position.z / ray.z);
   flower.position.copy(anchor).sub(rootLocal);
-  contact.position.set(anchor.x, anchor.y + .004, anchor.z); castShadow.position.set(anchor.x, anchor.y + .003, anchor.z);
   FLOWER_CENTER.set(anchor.x, anchor.y + FLOWER_HEIGHT, anchor.z);
   flowerFront = flower.position.z + sculptBounds.max.z;
   scanGroup.position.set(flower.position.x + (sculptBounds.min.x + sculptBounds.max.x) / 2, 0, flowerFront + .30);
-  stage.dataset.rootAnchor = isMobile ? '27%,87%' : '36%,87%';
+  stage.dataset.rootAnchor = isMobile ? '36%,87%' : '49%,87%';
   const layoutWidth = Math.min(w, h * 1.08); stage.dataset.layoutWidth = layoutWidth.toFixed(1);
   const place = (screen, z) => { const r = new THREE.Vector3(screen[0], screen[1], .5).unproject(camera).sub(camera.position).normalize(); return camera.position.clone().addScaledVector(r, (z - camera.position.z) / r.z); };
-  allBodies.forEach(body => {
+  items.forEach(body => {
     const m = isMobile && body.mobile && typeof body.mobile === 'object' ? body.mobile : null;
     // Everything sits beyond the sculpt's frontmost surface: no physical intersection with the flower.
     body.z = flowerFront + 1.05 + (body.z0 ?? (body.z0 = body.z));
@@ -550,8 +476,9 @@ function resize() {
     const ss = isMobile ? (body.stillMobileScreen || null) : (body.stillScreen || null); body.stillTarget = ss ? place(ss, body.z) : null;
     const depth = body.target.clone().applyMatrix4(camera.matrixWorldInverse).z * -1;
     body.unitsPerPixel = 2 * depth * Math.tan(deg(camera.fov / 2)) / h;
-    if (body.kind) { const width = m ? m.width : body.width; body.baseScale = body.unitsPerPixel * layoutWidth * width / body.w; }
-    else { const k = m ? m.k : 1; body.baseScale = k * body.unitsPerPixel * layoutWidth * (body.size * .30) / body.size; }
+    body.pixelWidth = layoutWidth * (m ? m.width : body.width);
+    body.baseScale = body.unitsPerPixel * body.pixelWidth / body.w;
+    if (body.draw) body.dirty = true;
   });
   needsRender = true;
 }
@@ -566,7 +493,7 @@ const viewObserver = new IntersectionObserver(entries => { inView = entries[0].i
 
 function setControls() {
   pauseBtn.setAttribute('aria-pressed', String(paused));
-  pauseBtn.querySelector('span').textContent = still ? 'Static view' : paused ? 'Resume' : 'Pause';
+  pauseBtn.setAttribute('aria-label', still ? 'Static view' : paused ? 'Resume animation' : 'Pause animation');
   pauseBtn.disabled = still;
 }
 function tick(now) {
@@ -575,7 +502,7 @@ function tick(now) {
   if (!paused && !still) elapsed += Math.max(0, Math.min(1000, now - last));
   last = now;
   const ts = elapsed / 1000, t = still ? STILL_TIME : ts % CYCLE;
-  if (!still || needsRender || items.some(c => c.dirty)) {
+  if (!still || needsRender || items.some(c => c.group.visible && c.dirty)) {
     if (!still) master.time(t, true); // GSAP renders the content state for this exact loop time (no ticker involved)
     update(t, ts, still);
     const renderStart = performance.now(); renderer.render(scene, camera);
@@ -589,9 +516,8 @@ replayBtn.addEventListener('click', () => { elapsed = 0; last = performance.now(
 function onMotionChange() { still = motionMQ.matches || staticPreview; elapsed = 0; stopSound(); clearHover(); needsRender = true; setControls(); }
 motionMQ.addEventListener('change', onMotionChange);
 
-document.fonts.ready.then(() => { items.forEach(c => c.dirty = true); needsRender = true; });
+document.fonts.ready.then(() => { items.forEach(c => { if (c.draw) c.dirty = true; }); needsRender = true; });
 await (async () => {
-  items.forEach((c) => (c.dirty = true));
   resize(); setControls();
   stage.dataset.setupDoneMs = performance.now().toFixed(1);
   await renderer.compileAsync(scene, camera);
@@ -604,9 +530,9 @@ await (async () => {
     if (media.video) { media.video.pause(); media.video.removeAttribute('src'); media.video.load(); }
     viewObserver.disconnect(); resizeObserver.disconnect(); motionMQ.removeEventListener('change', onMotionChange);
     stage.removeEventListener('pointermove', onPointerMove); stage.removeEventListener('pointerleave', clearHover); document.removeEventListener('visibilitychange', onVisibility);
-    allBodies.forEach(b => { b.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } }); });
+    items.forEach(b => { b.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } }); });
     renderer.dispose(); stage.dataset.loadState = 'disposed'; delete window.__reviaHero;
   }
-  window.__reviaHero = { seek(sec, hold = true) { elapsed = sec * 1000; paused = hold; if (hold) stopSound(); needsRender = true; setControls(); }, dispose, master, scene, camera, renderer, items, decor, timeline: { CYCLE, SCAN, STAGES, ENTER_DUR, EXIT_DUR }, get soundOn() { return soundOn; } };
+  window.__reviaHero = { seek(sec, hold = true) { elapsed = sec * 1000; paused = hold; if (hold) stopSound(); needsRender = true; setControls(); }, dispose, master, scene, camera, renderer, items, timeline: { CYCLE, SCAN, STAGES, ENTER_DUR, EXIT_DUR }, get soundOn() { return soundOn; } };
   console.info('[revia-hero] three r' + THREE.REVISION + ' scene ready');
 })();
