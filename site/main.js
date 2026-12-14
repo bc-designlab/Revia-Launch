@@ -1,4 +1,4 @@
-const APP_STORE_URL = ""; // Launch URL: https://apps.apple.com/app/id6777084690
+const APP_STORE_URL = "https://apps.apple.com/us/app/id6777084690";
 
 if (APP_STORE_URL) {
   document.querySelectorAll("[data-app-store]").forEach((label) => {
