@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>A memory for you · Revia</title>
+  <meta name="robots" content="noindex">
+  <meta name="apple-itunes-app" content="app-id=6777084690">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; background: #14112b; color: #fff;
+      font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; padding: 28px 22px 40px; }
+    main { width: 100%; max-width: 420px; margin: 0 auto; }
+    .eyebrow { font-size: 13px; letter-spacing: .18em; color: #9aa0ff; font-weight: 700; margin: 0; }
+    h1 { margin: 8px 0 0; font-size: 28px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 600; }
+    .photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 22px; background: #221d55; display: block; margin-top: 18px; }
+    .note { color: #b8b5d6; font-size: 14px; margin: 10px 0 0; }
+    .step { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.4; margin-top: 16px; }
+    .num { width: 26px; height: 26px; border-radius: 13px; background: #5c65ff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex: none; }
+    .badge { display: inline-block; margin-top: 8px; }
+    .badge img { height: 44px; display: block; }
+    .open { color: #b9b0ff; }
+    .muted { color: #8e88b8; font-size: 13px; margin-top: 32px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">A MEMORY FOR YOU</p>
+  <h1 id="title">Someone left a memory on this object</h1>
+  <img id="photo" class="photo" alt="The object this memory lives on" hidden>
+  <p id="note" class="note">Look for this object, then point your camera at it.</p>
+  <div id="steps">
+    <div class="step"><span class="num">1</span><div>Get Revia (free)<br>
+      <a id="badge" class="badge" href="https://apps.apple.com/app/id6777084690">
+        <img src="https://tools.applemarketingtools.com/api/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store">
+      </a></div></div>
+    <div class="step"><span class="num">2</span><div>Come back and tap this link again, or scan the code again. <a id="open" class="open" href="">Already have Revia? Open it</a></div></div>
+  </div>
+  <p class="muted">Revia · <a href="/privacy" style="color:inherit">Privacy</a> · <a href="/support" style="color:inherit">Support</a></p>
+</main>
+<script>
+  // Public values (the same ones the app ships with). Filled from the app's .env.local.
+  const SUPABASE_URL = "https://ivvqttmslgrqczwlqvdu.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_RrF9ortsvs7Ny73causevQ_NNdKJ97j";
+  const match = location.pathname.match(/^\/m\/([A-Za-z0-9_-]{16,64})\/?$/);
+  const token = match ? match[1] : "";
+  document.getElementById("open").href = location.href;
+  const set = (id, text) => { const el = document.getElementById(id); el.textContent = text; el.hidden = false; };
+  async function load() {
+    if (!token) return gone();
+    try {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/get-share`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+        body: JSON.stringify({ token }),
+      });
+      if (res.status === 404) return gone();
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.files && data.files.target) {
+        const img = document.getElementById("photo");
+        img.src = data.files.target;
+        img.hidden = false;
+      }
+      if (data.senderName) set("title", `${data.senderName} left a memory on this object`);
+      const t = data.memory && typeof data.memory.title === "string" ? data.memory.title.trim() : "";
+      if (t) set("note", `\u201c${t}\u201d \u00b7 Look for this object, then point your camera at it.`);
+    } catch (e) { /* keep the generic page */ }
+  }
+  function gone() {
+    set("title", "This memory is no longer shared");
+    set("note", "The person who shared it turned off the link. Ask them for a new one.");
+    document.getElementById("steps").hidden = true;
+    document.getElementById("open").hidden = true;
+  }
+  load();
+</script>
+</body>
+</html>

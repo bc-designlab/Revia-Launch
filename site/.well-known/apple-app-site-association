@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["KXBXW26ZT5.com.revia.app"],
+        "components": [
+          { "/": "/m/*", "comment": "Share memory links" }
+        ]
+      }
+    ]
+  }
+}
