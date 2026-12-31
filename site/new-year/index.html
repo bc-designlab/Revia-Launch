@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1y3w9gpd+oIq6tHQZLDzYGDhDfHmw5MCA4o6LiRCQS4='; style-src 'sha256-m7/HR4hSW5bzNpvKTpYAg+wq1usZ73C6257H/2u7G0o='; img-src data: blob:; font-src data:; media-src blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-z7z1c+CqiB5STZ1qKbiQrb6+ryjSJRhB27Lvix6LbCQ='; style-src 'sha256-gAqqPbOwLHz38yn8QgQKMopKmKWV535odTxnNcAQZZE='; img-src data: blob:; font-src data:; media-src blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Revia | Make 2027 a moment to remember</title>
 <meta name="description" content="Open your camera and watch the New Year fireworks where you are. Free, no app needed.">
@@ -55,6 +55,7 @@ header .icon{filter:drop-shadow(0 1px 6px rgba(4,4,12,.7))}#sound{margin-left:au
 /* first screen */
 #home{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;overflow-y:auto;padding:calc(env(safe-area-inset-top) + clamp(84px,17dvh,170px)) 26px calc(env(safe-area-inset-bottom) + 22px);background:radial-gradient(120% 60% at 50% 108%,#2b2563,transparent 70%),#080716}
 [data-mode=home] #home{display:flex}
+#overStore{display:none;align-items:center;justify-content:center;text-align:center}[data-over='1'] #overStore{display:flex}#lede{text-wrap:balance}[data-over='1'] :is(#camera,#plain,#camNote,#clock,#clockNote){display:none}
 h1{font-weight:400;font-size:clamp(32px,9.4vw,54px);line-height:1.1;letter-spacing:-.015em;max-width:11.5em;margin:0 auto;text-wrap:balance}
 #lede{margin:14px auto 0;font-size:18px;color:var(--soft);max-width:24em;text-wrap:balance}
 #clock{margin-top:clamp(24px,6dvh,56px);font-weight:300;font-size:clamp(42px,13.5vw,76px);line-height:1;white-space:nowrap}#clock i{display:inline-block;width:.565em;font-style:normal;text-align:center}
@@ -159,6 +160,7 @@ dialog .x{position:absolute;right:10px;top:12px}
     </div>
     <div class="cta">
       <p id="camNote" role="status"></p>
+      <a class="btn main" id="overStore" href="https://apps.apple.com/us/app/revia-ar/id6777084690" data-t="getRevia"></a>
       <button type="button" class="btn main" id="camera"></button>
       <button type="button" class="btn text" id="plain" data-t="noCamera"></button>
     </div>
@@ -323,6 +325,7 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
   'use strict';
   const en = {
     title: 'Revia | New Year 2027', headline: 'New Year fireworks, right where you are.', lede: 'Open your camera. Tap once. Count down.',
+    overTitle: 'Happy 2027.', overLede: 'The countdown is over. The memories are just getting started.',
     clock: 'until 2027', now: '{time} in {city}', after: 'Happy 2027',
     camera: 'Turn on camera', noCamera: 'Continue without camera', camPrivate: 'Your camera picture stays on this device.', camWait: 'Starting your camera…',
     camBlocked: 'The camera is off. Allow it for this site in your browser settings, then try again.', camMissing: 'This browser can’t open the camera. Try Safari or Chrome.',
@@ -1253,6 +1256,8 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
   /* home → stage (camera, tap, show) → stage done. */
   const S = { mode: 'home', kind: 'space', got: null, run: null, real: false, stage: '' };
   let skew = 0; const nowMs = () => Date.now() + skew;
+  /* The countdown closes once January 1 has ended in every time zone. Saved moments and letters keep opening from their own links. */
+  const OVER = Date.UTC(2027, 0, 2, 12), over = () => !S.got && nowMs() >= OVER;
   const t = (k, v) => { let s = RC.strings.en[k] || k; if (v) for (const n in v) s = s.split('{' + n + '}').join(v[n]); return s; };
   const zone = () => { try { return (Intl.DateTimeFormat().resolvedOptions().timeZone || '').split('/').pop().replace(/_/g, ' '); } catch (e) { return ''; } };
 
@@ -1266,8 +1271,8 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
   function paint() {
     const c = card(), w = words(c), n = L.count(w), size = n > 110 ? 's' : n > 56 ? 'm' : 'l', g = S.got, isLetter = c.template === 'letter';
     body.dataset.template = c.template; $('#words').textContent = w; $('.wish', letter).textContent = w; $('.wish', letter).dataset.size = size; $('.from', letter).textContent = c.name;
-    $('#title').textContent = !g ? t('headline') : isLetter && !g.replay ? t(c.name ? 'gotLetterN' : 'gotLetter', { name: c.name }) : t(c.name ? 'gotMomentN' : 'gotMoment', { name: c.name });
-    $('#lede').textContent = !g ? t('lede') : g.damaged ? t('damaged') : g.replay && g.saved ? savedLine(g.saved * 1000) : isLetter ? t('gotLetterLede') : t('lede');
+    body.dataset.over = over() ? '1' : '0'; $('#title').textContent = over() ? t('overTitle') : !g ? t('headline') : isLetter && !g.replay ? t(c.name ? 'gotLetterN' : 'gotLetter', { name: c.name }) : t(c.name ? 'gotMomentN' : 'gotMoment', { name: c.name });
+    $('#lede').textContent = over() ? t('overLede') : !g ? t('lede') : g.damaged ? t('damaged') : g.replay && g.saved ? savedLine(g.saved * 1000) : isLetter ? t('gotLetterLede') : t('lede');
     tick(true);
   }
 
@@ -1388,7 +1393,7 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
   function tick(force) {
     const n = nowMs(), sec = Math.ceil((L.localTarget() - n) / 1000); if (sec === lastSec && !force) return; lastSec = sec;
     const p = L.parts(sec * 1000), two = (v) => String(v).padStart(2, '0'), txt = sec <= 0 ? '' : `${two(p.days * 24 + p.hours)}:${two(p.minutes)}:${two(p.seconds)}`, clk = $('#clock'), pill = $('#pill'), rec = !!(live && live.on);
-    if (S.mode === 'home') { if (txt) { clk.textContent = ''; for (const c of txt) { if (c === ':') clk.append(' : '); else { const i = document.createElement('i'); i.textContent = c; clk.append(i); } } } else clk.textContent = t('after'); $('#clockNote').textContent = txt ? t('clock') : ''; $('#clockNote').hidden = !txt; }
+    if (S.mode === 'home' && over() !== (body.dataset.over === '1')) return paint(); if (S.mode === 'home') { if (txt) { clk.textContent = ''; for (const c of txt) { if (c === ':') clk.append(' : '); else { const i = document.createElement('i'); i.textContent = c; clk.append(i); } } } else clk.textContent = t('after'); $('#clockNote').textContent = txt ? t('clock') : ''; $('#clockNote').hidden = !txt; }
     pill.dataset.rec = rec ? '1' : '0'; pill.hidden = !(rec || (S.mode === 'stage' && !S.run && txt)); pill.textContent = rec ? 'REC' : txt + ' ' + t('clock');
   }
   /* Ask our own server for the time once. A clock that is more than two seconds out gets corrected. */
@@ -1417,7 +1422,7 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
   }
   document.title = t('title'); $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); }); $('#camera').textContent = t('camera'); $('#camNote').textContent = t('camPrivate'); 
   $('#back').setAttribute('aria-label', t('back')); $$('[data-close]').forEach((b) => b.setAttribute('aria-label', t('close'))); $('#sound').setAttribute('aria-label', t('soundOn')); $('#soundText').textContent = t('unmute');
-  if (/-CA\b/i.test(navigator.language || '')) $('#store').href = 'https://apps.apple.com/ca/app/revia-ar/id6777084690';
+  if (/-CA\b/i.test(navigator.language || '')) $('#store').href = $('#overStore').href = 'https://apps.apple.com/ca/app/revia-ar/id6777084690';
   open(); sync();
   if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('400 40px Jost', '2027'), document.fonts.load('500 40px Jost', '321'), document.fonts.load('400 40px "La Belle Aurore"', '321')]).then(() => { K.forgetSamples(); RC.scenes.space.reset(); measure(); }).catch(() => {});
 })();
