@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-m46A64C0S+yNWXhjH3OHCnb00FTTWKWZbsvqsRIAGUY='; style-src 'sha256-juWRKavUzhpL+UehjE3wuvLm1VKvFXGfuIwC9HKSXM4='; img-src data: blob:; font-src data:; media-src blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1y3w9gpd+oIq6tHQZLDzYGDhDfHmw5MCA4o6LiRCQS4='; style-src 'sha256-m7/HR4hSW5bzNpvKTpYAg+wq1usZ73C6257H/2u7G0o='; img-src data: blob:; font-src data:; media-src blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Revia | Make 2027 a moment to remember</title>
 <meta name="description" content="Open your camera and watch the New Year fireworks where you are. Free, no app needed.">
@@ -80,7 +80,7 @@ h1{font-weight:400;font-size:clamp(32px,9.4vw,54px);line-height:1.1;letter-spaci
 
 /* envelope */
 #letter{position:fixed;inset:0;z-index:6;pointer-events:none;display:none;perspective:1400px}
-[data-template=letter][data-mode=stage] #letter,[data-template=letter][data-mode=write] #letter{display:block}
+[data-template=letter][data-mode=stage] #letter{display:block}
 .env{position:absolute;left:0;top:0;width:var(--eW);height:calc(var(--eW)*.64);perspective:calc(var(--eW)*3)}
 .env>*{position:absolute}
 .rear{z-index:1}.fore{z-index:3}.rear .flap{visibility:hidden}
@@ -105,16 +105,8 @@ h1{font-weight:400;font-size:clamp(32px,9.4vw,54px);line-height:1.1;letter-spaci
 #openLetter{position:fixed;left:0;top:0;z-index:13;display:none;align-items:flex-end;justify-content:center;padding:0 0 6px;font-size:18px;font-weight:500;line-height:1.3;border-radius:8px;text-shadow:0 1px 3px rgba(4,4,12,.9),0 2px 14px rgba(4,4,12,.85);animation:hint 2.2s ease-in-out infinite}
 [data-template=letter][data-mode=stage][data-stage=wait] #openLetter{display:flex}
 @keyframes hint{50%{color:rgba(255,255,255,.86)}}
+[data-template=letter] #sound{display:none}
 @media(prefers-reduced-motion:reduce){#openLetter{animation:none}}
-/* write a letter */
-#write{display:none;position:fixed;z-index:12;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);background:#14112f;border-radius:24px 24px 0 0}
-[data-mode=write] #write{display:block}
-#write label{display:flex;justify-content:space-between;margin-bottom:8px}#left{font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums}
-textarea,#who,#url{display:block;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.07);margin-bottom:12px;resize:none;font-size:17px;line-height:1.4}
-#msg,#who{font:400 23px/1.3 var(--hand)}
-::placeholder{color:#a8a4cc;opacity:1}
-#write .btn,#sendBox .btn{width:100%}
-
 dialog{position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;border:0;border-radius:24px;padding:20px;background:#14112f;color:var(--ink);text-align:center}
 dialog::backdrop{background:rgba(4,4,12,.62)}
 dialog h2{font-weight:500;font-size:20px;line-height:1.3;margin:4px 40px 14px}
@@ -181,12 +173,6 @@ dialog .x{position:absolute;right:10px;top:12px}
     <div id="row"></div>
   </section>
 
-  <form id="write" autocomplete="off">
-    <label for="msg"><span data-t="msgLetter"></span><output id="left"></output></label>
-    <textarea id="msg" rows="4" dir="auto"></textarea>
-    <input id="who" type="text" dir="auto" aria-label="Your name">
-    <button type="submit" class="btn main" data-t="seal"></button>
-  </form>
   <p id="live" class="vh" role="status"></p>
 </main>
 
@@ -200,15 +186,6 @@ dialog .x{position:absolute;right:10px;top:12px}
     <a class="btn line" id="store" href="https://apps.apple.com/us/app/revia-ar/id6777084690" target="_blank" rel="noopener" data-t="getRevia"></a>
   </div>
   <p class="note" data-t="keep"></p>
-  <button type="button" class="icon x" data-close><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-</dialog>
-
-<dialog id="sendBox" aria-labelledby="sendTitle">
-  <h2 id="sendTitle" data-t="sendTitle"></h2>
-  <input id="url" type="text" readonly spellcheck="false" aria-label="Link">
-  <button type="button" class="btn main" id="copy" data-t="copy"></button>
-  <p class="note" id="copyMsg" role="status"></p>
-  <p class="note" data-t="linkNote"></p>
   <button type="button" class="icon x" data-close><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </dialog>
 
@@ -349,15 +326,14 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
     clock: 'until 2027', now: '{time} in {city}', after: 'Happy 2027',
     camera: 'Turn on camera', noCamera: 'Continue without camera', camPrivate: 'Your camera picture stays on this device.', camWait: 'Starting your camera…',
     camBlocked: 'The camera is off. Allow it for this site in your browser settings, then try again.', camMissing: 'This browser can’t open the camera. Try Safari or Chrome.',
-    startShow: 'Start', hintSky: 'Point at the sky, then tap Start', hintPlain: 'Tap Start', letterInstead: 'Write a letter',
-    msgLetter: 'A letter to open at New Year', namePh: 'From (optional)', defSpace: 'Here’s to the memories we haven’t made yet.', defLetter: 'Stay curious. Call the people you love. Keep the small moments.',
-    seal: 'Seal the letter', openLetter: 'Tap to reveal', send: 'Send it', hintLetter: 'Your letter is sealed', hintLetterFrom: 'From {name}', hintLetterAnon: 'A letter for you',
+    startShow: 'Start', hintSky: 'Point at the sky, then tap Start', hintPlain: 'Tap Start', 
+    defSpace: 'Here’s to the memories we haven’t made yet.', defLetter: 'Stay curious. Call the people you love. Keep the small moments.',
+    openLetter: 'Tap to reveal', hintLetterFrom: 'From {name}', hintLetterAnon: 'A letter for you',
     gotLetter: 'A letter is waiting for you.', gotLetterN: '{name} sent you a letter.', gotLetterLede: 'Open your camera and it appears in front of you.',
     gotMoment: 'A New Year moment, saved for you.', gotMomentN: '{name}’s New Year moment.', damaged: 'Part of this link was missing, so the message can’t be shown.',
     happy: 'Happy New Year', moment: 'Save this moment', replay: 'Play again', momentSaved: 'Saved {date}', momentScan: 'Scan to replay\nthis moment',
     momentTitle: 'Your New Year moment', momentWait: 'Making your QR code…', momentVideo: 'Save video', momentBusy: 'Finishing video…', momentCard: 'Save QR code', getRevia: 'Get Revia, free',
     keep: 'Add the video to a real object in Revia, and tonight plays again whenever you point your camera at it.', hold: 'Press and hold the picture to save it.', cardFail: 'The picture could not be made. Please try again.',
-    sendTitle: 'Send your letter', copy: 'Copy link', copied: 'Copied', copyFail: 'Select the link above and copy it.', linkNote: 'Anyone who has the link can read the letter.',
     soundOn: 'Turn sound on', soundOff: 'Turn sound off', mute: 'Mute', unmute: 'Sound on', back: 'Back', close: 'Close', letterTo: 'For 2027', letterOpen: 'Open at New Year',
   };
   window.RC = Object.assign(window.RC || {}, { strings: { en } });
@@ -670,11 +646,25 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
     [4.4, 0.4, 0.2, 0.3, 'willow', 'gold', 'gold'], [5.1, -0.16, 0.16, 0.24, 'strobe', 'white', 'white'], [5.6, 0.27, 0.13, 0.27, 'peony', 'blue', 'rose'], [6.3, -0.36, 0.17, 0.32, 'willow', 'gold', 'white'],
     [7, 0.37, 0.16, 0.28, 'mum', 'rose', 'gold'], [7.7, -0.3, 0.12, 0.26, 'mum', 'cyan', 'white'], [8.4, 0.15, 0.12, 0.3, 'willow', 'gold', 'gold'], [9.3, -0.38, 0.27, 0.26, 'peony', 'green', 'white'], [10.1, 0.36, 0.36, 0.27, 'mum', 'violet', 'gold'], [11.2, -0.08, 0.13, 0.32, 'willow', 'gold', 'gold'], [12.6, 0.3, 0.22, 0.26, 'peony', 'red', 'white'],
   ];
-  /* in the real world the show also goes on to the left and right of the screen, for people who look around */
-  const SIDES = [[0.5, -0.85, 0.3, 0.42, 'willow', 'gold', 'gold'], [0.8, 0.9, 0.28, 0.42, 'mum', 'rose', 'gold'], [1.7, 1.45, 0.34, 0.4, 'willow', 'gold', 'white'], [2.1, -1.4, 0.24, 0.4, 'peony', 'blue', 'white'], [3.4, -0.9, 0.2, 0.36, 'mum', 'violet', 'white'], [3.8, 0.85, 0.18, 0.36, 'peony', 'cyan', 'gold'], [5.4, 1.3, 0.24, 0.38, 'mum', 'gold', 'red'], [5.9, -1.3, 0.28, 0.4, 'willow', 'gold', 'gold'], [7.4, 0.95, 0.24, 0.38, 'willow', 'gold', 'white'], [8.1, -0.9, 0.2, 0.36, 'peony', 'rose', 'gold']];
-  const RISE = 1.25;
+  const RISE = 1.25, MAX = 26;
 
-  function active(T, time, area, wl, ar) {
+  /* Over the camera the show fills the whole sky around the viewer. Shells follow one another by the golden angle,
+     which spreads them evenly in every direction, near, further off, and small above the horizon. */
+  const EVERY = 0.022, NAMES = Object.keys(COLOR);
+  function around(T, time, put) {
+    const wait = T < -0.05, clock = wait ? time : T, gap = wait ? 0.4 : EVERY, last = Math.floor((clock + RISE + (wait ? 0 : 0.8)) / gap), first = Math.max(wait ? -1e9 : 0, last - Math.ceil((RISE + 6.2) / gap));
+    for (let i = first; i <= last; i++) {
+      const q = rng(((i % 99991) + 99991) * 6151 + 11), at0 = i * gap + q() * gap, at = !wait && at0 < 1.2 ? at0 * 0.4 : at0; /* the opening volley goes up everywhere at once */ if (!wait) { if (q() < (at > 14 ? 0.6 : 0)) continue; }
+      const age = clock - at; if (age < -RISE || age > 6) continue;
+      const az = ((i * 137.508) % 360) - 180 + (q() - 0.5) * 14, layer = q(), near = layer > 0.66, far = layer < 0.3, front = Math.abs(az) < 20;
+      const el = far ? 7 + q() * 9 : near ? 24 + Math.pow(q(), 1.4) * 52 : 13 + q() * 34, deg = far ? 4 + q() * 2.4 : near ? 14 + q() * 8 : 8.5 + q() * 4.5;
+      if (front && near && el < 50 && !wait && T < 5) continue; /* the numerals and the opening shells have this part of the sky */
+      const k = q(), kind = k < 0.34 ? 'willow' : k < 0.62 ? 'mum' : k < 0.92 ? 'peony' : 'strobe', c = kind === 'willow' ? 'gold' : NAMES[Math.floor(q() * NAMES.length)], d = NAMES[Math.floor(q() * 3)];
+      put(age, az, el, deg, kind, c, d, 100 + (((i % 9973) + 9973) % 9973), (far ? 0.5 : near ? 0.85 : 0.7) * (front ? 0.75 : 1) * (wait ? 0.75 : 1), (q() - 0.5) * 5);
+    }
+  }
+
+  function active(T, time, area, wl, ar, w, h) {
     const out = [], sky = wl - area.y, U = Math.min(area.w, sky * 0.95);
     const add = (age, x, y, r, kind, a, b, seed, gain) => {
       if (age < -RISE || age > KIND[kind].life + KIND[kind].tail + 5) return;
@@ -682,13 +672,20 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
       out.push({ age, x: px, y: area.y + y * sky, R: r * U, kind, a: COLOR[a], b: COLOR[b], seed, gain, from: px + (q() - 0.5) * area.w * 0.1, wob: q() * 6 });
     };
     if (T > -RISE - 0.2 && T < 24) SHOW.forEach((s, i) => add(T - s[0], s[1], s[2], s[3], s[4], s[5], s[6], i + 1, i > 6 ? 0.6 : 1));
-    if (ar && T > -RISE && T < 24) SIDES.forEach((s, i) => add(T - s[0], s[1], s[2], s[3], s[4], s[5], s[6], i + 41, 0.8));
+    if (ar) {
+      const see = ar.sky(w, h);
+      around(T, time, (age, az, el, deg, kind, a, b, seed, gain, lean) => {
+        const p = see(az, el); if (!p) return; const R = p.F * Math.tan((deg * Math.PI) / 180); if (p.x + R * 1.3 < 0 || p.x - R * 1.3 > w || p.y - R * 1.3 > h || p.y + R * 2.2 < 0) return;
+        const g = age < 0.05 ? see(az + lean * 0.6, 1) : null; out.push({ age, x: p.x, y: p.y, R, kind, a: COLOR[a], b: COLOR[b], seed, gain, from: g ? g.x : p.x, fromY: g ? g.y : p.y + p.F, wob: seed % 6 });
+      });
+      return out;
+    }
     /* far-off shells while waiting, and again once the show is over */
     const gap = T < 0 ? 5.2 : 2.6, slot = Math.floor(time / gap), names = Object.keys(COLOR);
     for (let s = slot - 2; s <= slot; s++) {
       const q = rng(s * 7919 + 3), start = time - s * gap, T0 = T - start; if (!(T0 < -8 || T0 > 13)) continue;
       const kinds = ['peony', 'mum', 'willow', 'peony'], kind = kinds[Math.floor(q() * 4)], c = kind === 'willow' ? 'gold' : names[Math.floor(q() * names.length)];
-      add(start - RISE, (q() < 0.5 ? -1 : 1) * (0.1 + q() * 0.3), T < 0 ? (ar ? 0.2 + q() * 0.2 : 0.6 + q() * 0.13) : 0.08 + q() * 0.12, T < 0 ? (ar ? 0.24 : 0.15) + q() * 0.1 : 0.2 + q() * 0.12, kind, c, 'white', s % 9973, T < 0 ? 0.75 : 0.7);
+      add(start - RISE, (q() < 0.5 ? -1 : 1) * (0.1 + q() * 0.3), T < 0 ? 0.6 + q() * 0.13 : 0.08 + q() * 0.12, T < 0 ? 0.15 + q() * 0.1 : 0.2 + q() * 0.12, kind, c, 'white', s % 9973, T < 0 ? 0.75 : 0.7);
     }
     return out;
   }
@@ -839,13 +836,14 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
   function paint(o, f, low) {
     const { gl } = o, { w, h, area, T, time } = f, ratio = f.dpr || 1, W = Math.round(w * ratio), H = Math.round(h * ratio);
     if (o.cv.width !== W || o.cv.height !== H) { o.cv.width = W; o.cv.height = H; }
-    const wl = area.y + area.h * (f.ar ? 1 : f.water || 0.9), CH = clamp((wl - area.y) * 0.3, 46, 250), s = setFor(o, W, H, w, h, CH), sh = active(T, time, area, wl, !!f.ar).filter((x) => !f.ar || (x.x + x.R * 1.2 > 0 && x.x - x.R * 1.2 < w && x.y + x.R * 2 > 0 && x.y - x.R * 1.2 < h));
+    const wl = area.y + area.h * (f.ar ? 1 : f.water || 0.9), CH = clamp((wl - area.y) * 0.3, 46, 250), s = setFor(o, W, H, w, h, CH); let sh = active(T, time, area, wl, f.ar, w, h).filter((x) => !f.ar || (x.x + x.R * 1.2 > 0 && x.x - x.R * 1.2 < w && x.y + x.R * 2 > 0 && x.y - x.R * 1.2 < h));
     const pass = (t, p) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null); gl.viewport(0, 0, t ? t.w : W, t ? t.h : H); gl.useProgram(p.p); };
     const tex = (i, t, loc) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.uniform1i(loc, i); };
 
     /* light and smoke from each burst */
     const P = new Float32Array(48), Lt = new Float32Array(48), amb = [0, 0, 0]; let n = 0, flash = 0;
-    const lights = sh.filter((x) => x.age > 0).sort((a, b) => a.age - b.age).slice(0, 12);
+    const glow = (x) => x.gain * (x.R / Uz) * Math.exp(-x.age * 0.8), Uz = Math.min(area.w, wl - area.y); if (f.ar && sh.length > MAX) sh = sh.sort((a, b) => glow(b) - glow(a)).slice(0, MAX);
+    const lights = sh.filter((x) => x.age > 0).sort((a, b) => glow(b) - glow(a)).slice(0, 12);
     const big = Math.min(area.h * 0.6, area.w * 0.92), U = Math.min(area.w, wl - area.y);
     for (const x of lights) { const kd = KIND[x.kind], I = x.gain * (Math.exp(-x.age * (x.kind === 'willow' ? 1 : 1.9)) + 1.3 * Math.exp(-x.age * 11)) * (x.R / U) * 1.5; P.set([x.x, x.y, x.R, Math.min(1, x.age * 1.5) * Math.exp(-x.age * 0.3) * 0.8 * x.gain], n * 4); Lt.set([x.a[0] * I, x.a[1] * I, x.a[2] * I, x.age], n * 4); n++; for (let i = 0; i < 3; i++) amb[i] += x.a[i] * I; if (kd) flash += Math.exp(-x.age * 14) * (x.R / U); }
     gl.disable(gl.BLEND); gl.bindVertexArray(o.empty); pass(s.sky, o.sky); let u = o.sky.u;
@@ -858,7 +856,7 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
     gl.bindVertexArray(o.vao);
     for (const x of sh) {
       const kd = KIND[x.kind];
-      if (x.age < 0.02) { set({ mode: 1, x: x.x, y: x.y, fx: x.from, fy: wl - 2, age: x.age + RISE, R: U * 0.6, life: RISE, seg: 1, w: 1.1, gain: 1.2 * x.gain, a: x.a, wob: x.wob }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 110); }
+      if (x.age < 0.02) { set({ mode: 1, x: x.x, y: x.y, fx: x.from, fy: x.fromY === undefined ? wl - 2 : x.fromY, age: x.age + RISE, R: U * 0.6, life: RISE, seg: 1, w: 1.1, gain: 1.2 * x.gain, a: x.a, wob: x.wob }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 110); }
       if (x.age > 0 && x.age < kd.life * 1.1 + kd.tail) { const sg = kd.tail > 0.5 ? (low ? 14 : 22) : 5; set(Object.assign({}, kd, { mode: 0, x: x.x, y: x.y, age: x.age, R: x.R, seg: sg, gain: kd.gain * x.gain * f.bright, a: x.a, b: x.b, spin: x.seed })); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (sg + 1) * 2, Math.round(cap * kd.n * clamp(x.R / U * 2.2, 0.35, 1))); }
     }
     /* set pieces: numerals written in burning points that shed sparks */
@@ -885,7 +883,7 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
 
   const plain = RC.scenes.space;
   RC.scenes.space = {
-    SHOW, KIND, get real() { return !!renderer(); },
+    SHOW, KIND, active, get real() { return !!renderer(); },
     reset() { if (G) G.glyph.clear(); },
     create(tier) {
       let old = null;
@@ -1004,7 +1002,7 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
 (function () {
   'use strict';
   const RAD = Math.PI / 180, video = () => document.querySelector('#cam');
-  let stream = null, mirror = false, m = null, anchor = null, sx = 0, sy = 0, watching = false;
+  let stream = null, mirror = false, raw = null, m = null, anchor = null, home = 0, watching = false;
 
   /* device to world, from the W3C angles (Z, then X, then Y) */
   function matrix(a, b, g) {
@@ -1012,7 +1010,13 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
     return [cA * cG - sA * sB * sG, -cB * sA, cA * sG + cG * sA * sB, cG * sA + cA * sB * sG, cA * cB, sA * sG - cA * cG * sB, -cB * sG, sB, cB * cG];
   }
   const ahead = () => [-m[2], -m[5], -m[8]]; /* where the rear camera looks */
-  function turned(e) { if (e.alpha === null || e.beta === null || e.gamma === null) return; m = matrix(e.alpha * RAD, e.beta * RAD, e.gamma * RAD); if (!anchor) anchor = ahead(); }
+  function turned(e) { if (e.alpha === null || e.beta === null || e.gamma === null) return; raw = matrix(e.alpha * RAD, e.beta * RAD, e.gamma * RAD); if (!m) { m = raw.slice(); pin(); } }
+  /* follows the sensor without its jitter; the three axes are squared up again after blending */
+  function settle(dt) {
+    if (!raw) return; const k = 1 - Math.exp(-dt * 20), n = m.map((v, i) => v + (raw[i] - v) * k), col = (i) => [n[i], n[i + 3], n[i + 6]], unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((q) => q / l); };
+    const z = unit(col(2)), y0 = col(1), d = y0[0] * z[0] + y0[1] * z[1] + y0[2] * z[2], y = unit(y0.map((v, i) => v - z[i] * d)), x = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]];
+    m = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
+  }
 
   /* must begin inside a tap: iPhone asks for motion first, then the camera */
   async function start() {
@@ -1030,18 +1034,34 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
   function stop() { if (!stream) return; stream.getTracks().forEach((t) => t.stop()); stream = null; video().srcObject = null; }
   function wake() { if (stream) { const p = video().play(); if (p) p.catch(() => {}); } }
   /* put the show where the camera looks right now */
-  function pin() { anchor = m ? ahead() : null; sx = sy = 0; }
+  function pin() {
+    if (raw) m = raw.slice(); anchor = m ? ahead() : null; if (!m) return;
+    const top = [m[1], m[4]], steep = Math.hypot(anchor[0], anchor[1]) < 0.35, s = anchor[2] > 0 ? -1 : 1; home = steep ? Math.atan2(top[1] * s, top[0] * s) : Math.atan2(anchor[1], anchor[0]);
+  }
+  const lens = (w, h) => { const v = video(); return (Math.max(v.videoWidth, v.videoHeight) * Math.max(w / v.videoWidth, h / v.videoHeight)) / 2 / Math.tan(32.5 * RAD); };
+  const roll = () => ((window.screen.orientation && window.screen.orientation.angle) || window.orientation || 0) * RAD;
+  /* Where a point in the sky lands on the screen. az: degrees to the right of where the show was started, el: degrees above the horizon.
+     Without a motion sensor the camera is taken to look straight ahead and a little up. */
+  function sky(w, h) {
+    const F = lens(w, h), o = roll(), co = Math.cos(o), so = Math.sin(o), sensor = m && !mirror;
+    return (az, el) => {
+      const e = el * RAD; let x, y, d;
+      if (sensor) { const a = home - az * RAD, X = Math.cos(a) * Math.cos(e), Y = Math.sin(a) * Math.cos(e), Z = Math.sin(e); const p = m[0] * X + m[3] * Y + m[6] * Z, q = m[1] * X + m[4] * Y + m[7] * Z; x = p * co - q * so; y = p * so + q * co; d = -(m[2] * X + m[5] * Y + m[8] * Z); }
+      else { const a = az * RAD, t = 16 * RAD, u = Math.cos(e) * Math.cos(a), v = Math.sin(e); x = Math.cos(e) * Math.sin(a); y = v * Math.cos(t) - u * Math.sin(t); d = v * Math.sin(t) + u * Math.cos(t); }
+      return d < 0.25 ? null : { x: w / 2 + (F * x) / d, y: h / 2 - (F * y) / d, F };
+    };
+  }
 
   /* how far the pinned direction sits from the middle of the screen, in CSS px */
-  function offset(w, h, dt) {
+  function offset(w, h, dt, follow = true) {
+    if (stream) settle(dt);
     if (!stream || !m || !anchor || mirror) return { x: 0, y: 0 };
     const f = ahead(), dot = f[0] * anchor[0] + f[1] * anchor[1] + f[2] * anchor[2];
     /* turned far away: bring the show along slowly, so nobody loses it */
-    if (dot < 0.6) { const k = 1 - Math.exp(-dt * 1.6); anchor = anchor.map((v, i) => v + (f[i] - v) * k); const n = Math.hypot(...anchor) || 1; anchor = anchor.map((v) => v / n); }
+    if (follow && dot < 0.6) { const k = 1 - Math.exp(-dt * 1.6); anchor = anchor.map((v, i) => v + (f[i] - v) * k); const n = Math.hypot(...anchor) || 1; anchor = anchor.map((v) => v / n); }
     const [a, b, c] = anchor, x = m[0] * a + m[3] * b + m[6] * c, y = m[1] * a + m[4] * b + m[7] * c, d = Math.max(0.3, -(m[2] * a + m[5] * b + m[8] * c));
-    const o = ((window.screen.orientation && window.screen.orientation.angle) || window.orientation || 0) * RAD, X = x * Math.cos(o) - y * Math.sin(o), Y = x * Math.sin(o) + y * Math.cos(o);
-    const v = video(), long = Math.max(v.videoWidth, v.videoHeight) * Math.max(w / v.videoWidth, h / v.videoHeight), F = long / 2 / Math.tan(32.5 * RAD), k = 1 - Math.exp(-dt * 20);
-    sx += ((F * X) / d - sx) * k; sy += ((-F * Y) / d - sy) * k; return { x: sx, y: sy };
+    const o = roll(), X = x * Math.cos(o) - y * Math.sin(o), Y = x * Math.sin(o) + y * Math.cos(o);
+    const F = lens(w, h); return { x: (F * X) / d, y: (-F * Y) / d };
   }
 
   /* the part of the camera picture that fills a w x h screen */
@@ -1050,14 +1070,14 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
     const v = video(), [cx, cy] = cover(w, h), vw = v.videoWidth * cx, vh = v.videoHeight * cy; ctx.save(); if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
     ctx.drawImage(v, (v.videoWidth - vw) / 2, (v.videoHeight - vh) / 2, vw, vh, 0, 0, w, h); ctx.restore(); ctx.fillStyle = `rgba(6,7,18,${(1 - light).toFixed(3)})`; ctx.fillRect(0, 0, w, h);
   }
-  RC.ar = { start, stop, wake, pin, offset, cover, paint, get on() { return !!stream; }, get video() { return video(); }, get mirror() { return mirror; } };
+  RC.ar = { start, stop, wake, pin, offset, sky, cover, paint, get on() { return !!stream; }, get video() { return video(); }, get mirror() { return mirror; } };
 })();
 
 /* Sound: two recorded tracks, a crowd that counts down and cheers, and fireworks. Sources are listed in docs/SOUND-SOURCES.md. */
 (function () {
   'use strict';
   const END = 13; /* everything is silent this many seconds after midnight; nothing repeats */
-  const TRACKS = [{ id: 'crowd', from: -10.4, gain: { space: 1, letter: 0.9 } }, { id: 'bangs', from: -0.02, gain: { space: 1.35, letter: 0.45 } }]; /* from: seconds from midnight */
+  const TRACKS = [{ id: 'crowd', from: -10.4, gain: 1 }, { id: 'bangs', from: -0.02, gain: 1.35 }]; /* from: seconds from midnight */
   let ending = 0, ac = null, on = false, bus = null, speaker = null, waiting = null;
   function start() {
     if (!ac) {
@@ -1068,18 +1088,15 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
     if (ac.state !== 'running') ac.resume().catch(() => {});
     return true;
   }
-  function env(g, t, peak, attack, len) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + len); }
-  function tone(out, f, t, len, vol, to) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len * 0.6); env(g, t, vol, 0.008, len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len); }
-
   /* Queues the whole show from moment T. dest is a recording; it gets the sound even when the speaker is muted. */
   function play(T, template, dest) {
+    if (template === 'letter') return stop(); /* a letter is read in quiet */
     if (!start()) return;
     stop(); const b = bus = ac.createGain(), c = ac.createDynamicsCompressor(), s = speaker = ac.createGain(); b.gain.value = 0.75; b.connect(c); if (dest) c.connect(dest); s.gain.value = on ? 1 : 0; c.connect(s); s.connect(ac.destination);
     ending = setTimeout(() => stop(0.5), Math.max(0, END - T) * 1000);
     const zero = ac.currentTime - T, at = (x) => zero + x;
-    const put = (k) => { if (bus !== b || !k.data) return; const now = ac.currentTime - zero - k.from, v = ac.createBufferSource(), g = ac.createGain(); if (now >= k.data.duration) return; v.buffer = k.data; g.gain.value = k.gain[template]; v.connect(g); g.connect(b); v.start(Math.max(ac.currentTime, at(k.from)), Math.max(0, now)); };
+    const put = (k) => { if (bus !== b || !k.data) return; const now = ac.currentTime - zero - k.from, v = ac.createBufferSource(), g = ac.createGain(); if (now >= k.data.duration) return; v.buffer = k.data; g.gain.value = k.gain; v.connect(g); g.connect(b); v.start(Math.max(ac.currentTime, at(k.from)), Math.max(0, now)); };
     waiting = put; TRACKS.forEach(put);
-    if (template === 'letter' && T < 0.1) [293.66, 440, 587.33, 739.99, 880, 1174.66].forEach((f, i) => tone(b, f, at(0.12 + i * 0.1), 3.6 - i * 0.25, 0.06));
   }
   function stop(fade) { clearTimeout(ending); waiting = null; if (!bus) return; const b = bus; bus = speaker = null; try { b.gain.setTargetAtTime(0, ac.currentTime, fade || 0.04); setTimeout(() => { b.disconnect(); if (!bus) ac.suspend().catch(() => {}); }, fade ? 2000 : 250); } catch (e) { /* already gone */ } }
   function set(v) {
@@ -1233,15 +1250,15 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
   const still = window.matchMedia('(prefers-reduced-motion: reduce)'), touch = window.matchMedia('(pointer: coarse)').matches, inWeChat = /MicroMessenger/i.test(navigator.userAgent);
   const LEAD = 11, COUNT = -10.6, REC_END = 10.4, IDLE = -3600; /* seconds from midnight: a tap starts just before the last ten */
 
-  /* home → stage (camera, tap, show) → stage done. "write" is the letter sheet over the stage. */
-  const S = { mode: 'home', kind: 'space', message: '', name: '', got: null, run: null, real: false, stage: '' };
+  /* home → stage (camera, tap, show) → stage done. */
+  const S = { mode: 'home', kind: 'space', got: null, run: null, real: false, stage: '' };
   let skew = 0; const nowMs = () => Date.now() + skew;
   const t = (k, v) => { let s = RC.strings.en[k] || k; if (v) for (const n in v) s = s.split('{' + n + '}').join(v[n]); return s; };
   const zone = () => { try { return (Intl.DateTimeFormat().resolvedOptions().timeZone || '').split('/').pop().replace(/_/g, ' '); } catch (e) { return ''; } };
 
   function card() {
-    if (S.got) return S.got; const isLetter = S.kind === 'letter';
-    return { template: S.kind, message: isLetter ? L.clean(S.message, L.LIMITS.letter, true).trim() : '', name: isLetter ? L.clean(S.name, L.LIMITS.name).trim() : '' };
+    if (S.got) return S.got;
+    return { template: S.kind, message: '', name: '' };
   }
   const words = (c) => (c.damaged ? t('damaged') : c.message || t(c.template === 'letter' ? 'defLetter' : 'defSpace'));
   const savedLine = (ms) => t('momentSaved', { date: new Intl.DateTimeFormat('en', { dateStyle: 'long' }).format(new Date(ms)) });
@@ -1251,16 +1268,14 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
     body.dataset.template = c.template; $('#words').textContent = w; $('.wish', letter).textContent = w; $('.wish', letter).dataset.size = size; $('.from', letter).textContent = c.name;
     $('#title').textContent = !g ? t('headline') : isLetter && !g.replay ? t(c.name ? 'gotLetterN' : 'gotLetter', { name: c.name }) : t(c.name ? 'gotMomentN' : 'gotMoment', { name: c.name });
     $('#lede').textContent = !g ? t('lede') : g.damaged ? t('damaged') : g.replay && g.saved ? savedLine(g.saved * 1000) : isLetter ? t('gotLetterLede') : t('lede');
-    if (document.activeElement !== $('#msg') && $('#msg').value !== S.message) $('#msg').value = S.message; $('#left').textContent = L.count(S.message) + ' / ' + L.LIMITS.letter; tick(true);
+    tick(true);
   }
 
   /* ---------- moving between screens ---------- */
   function go(mode) { S.mode = mode; S.run = null; S.real = false; S.stage = ''; begun = false; body.dataset.mode = mode; body.dataset.stage = ''; dropLive(); RC.sound.stop(); $('#back').hidden = mode === 'home'; paint(); dock(); measure(); snap = true; wake(); }
   function play(from) { S.from = from || -LEAD; dropLive(); take = shot = null; RC.sound.stop(); RC.ar.pin(); S.run = nowMs() - (S.from + LEAD) * 1000; S.real = false; S.stage = ''; begun = false; dock(); awake(); fresh = true; }
   function back() {
-    if (S.mode === 'write') { if (!S.message) S.kind = 'space'; return go('stage'); }
     if (S.run) return go('stage');
-    if (S.kind === 'letter' && !S.got) { S.kind = 'space'; return go('stage'); }
     RC.ar.stop(); go('home');
   }
   /* a person who muted the page stays muted, also after Play again or a reload */
@@ -1285,24 +1300,13 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
     
     if (S.stage === 'done') { hint.hidden = true; row.append(button('moment', 'btn main', openMoment), button('replay', 'btn text', start)); }
     else if (!S.run) {
-      if (isLetter) { hint.textContent = S.got ? (c.name ? t('hintLetterFrom', { name: c.name }) : t('hintLetterAnon')) : t('hintLetter'); if (!S.got) row.append(button('send', 'btn main', send)); }
-      else { hint.textContent = t(RC.ar.on ? 'hintSky' : 'hintPlain'); row.append(button('startShow', 'shutter', start)); if (!S.got) row.append(button('letterInstead', 'btn text', () => { S.kind = 'letter'; go('write'); $('#msg').focus(); })); }
+      if (isLetter) { hint.textContent = c.name ? t('hintLetterFrom', { name: c.name }) : t('hintLetterAnon'); }
+      else { hint.textContent = t(RC.ar.on ? 'hintSky' : 'hintPlain'); row.append(button('startShow', 'shutter', start)); }
     }
     measure();
   }
 
-  /* ---------- sending a letter ---------- */
   const here = () => (/^https?:$/.test(location.protocol) ? location.href.split(/[?#]/)[0] : $('meta[property="og:url"]').content);
-  async function send() {
-    const url = here() + L.encode(card());
-    if (touch && navigator.share && !inWeChat) { try { await navigator.share({ title: t('gotLetter'), url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-    $('#url').value = url; $('#copyMsg').textContent = ''; show($('#sendBox')); $('#copy').focus();
-  }
-  async function copy() {
-    const f = $('#url'); let ok = false;
-    try { await navigator.clipboard.writeText(f.value); ok = true; } catch (e) { f.focus(); f.setSelectionRange(0, f.value.length); try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } }
-    if (!ok) { f.focus(); f.setSelectionRange(0, f.value.length); } $('#copyMsg').textContent = t(ok ? 'copied' : 'copyFail');
-  }
   const show = (d) => { if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', ''); };
   const hide = (d) => { if (d.close) d.close(); else d.removeAttribute('open'); };
 
@@ -1345,21 +1349,21 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
   function measure() {
     w = window.innerWidth; h = window.innerHeight; dpr = Math.min(window.devicePixelRatio || 1, 2) * quality; const W = Math.round(w * dpr), H = Math.round(h * dpr);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; }
-    const top = $('header').offsetHeight, foot = S.mode === 'write' ? $('#write').offsetHeight : S.mode === 'stage' ? $('#dock').offsetHeight - 24 : 0; goal = { x: 0, y: top, w, h: Math.max(160, h - top - foot) }; fresh = true;
+    const top = $('header').offsetHeight, foot = S.mode === 'stage' ? $('#dock').offsetHeight - 24 : 0; goal = { x: 0, y: top, w, h: Math.max(160, h - top - foot) }; fresh = true;
   }
   const clock = (now) => (S.run ? (now - S.run) / 1000 - LEAD : IDLE);
 
   function frame(stamp) {
     raf = 0; if (document.hidden) return; raf = requestAnimationFrame(frame);
     const now = nowMs(), real = (now - L.localTarget()) / 1000; tick();
-    /* real midnight starts the show by itself, on any screen but the letter sheet */
-    if (!S.run && S.mode !== 'write' && real >= COUNT - 0.4 && real < 0) { if (S.mode === 'home') go('stage'); S.from = -LEAD; S.run = L.localTarget() - LEAD * 1000; S.real = true; begun = false; dock(); }
+    /* real midnight starts the show by itself */
+    if (!S.run && real >= COUNT - 0.4 && real < 0) { if (S.mode === 'home') go('stage'); S.from = -LEAD; S.run = L.localTarget() - LEAD * 1000; S.real = true; begun = false; dock(); }
     if (S.mode === 'home') return;
     const T = clock(now), calm = still.matches, busy = T > -11.5 && T < 14, cam = RC.ar.on;
     if (!fresh && stamp - lastFrame < (calm && !cam ? 200 : busy || cam ? 0 : 30)) return;
     const dt = Math.min(0.1, (stamp - lastFrame) / 1000); lastFrame = stamp; fresh = false;
     if (snap || !area || calm) { area = Object.assign({}, goal); snap = false; } else { const k = 1 - Math.exp(-dt * 7); for (const p of ['x', 'y', 'w', 'h']) area[p] = K.lerp(area[p], goal[p], k); }
-    const name = card().template, TT = calm && S.run ? (T >= 0 ? 60 : T > -10 ? Math.floor(T) + 0.5 : -100) : T, small = area.h < 420, off = cam ? RC.ar.offset(w, h, dt) : { x: 0, y: 0 }, at = { x: area.x + off.x, y: area.y + off.y, w: area.w, h: area.h };
+    const name = card().template, TT = calm && S.run ? (T >= 0 ? 60 : T > -10 ? Math.floor(T) + 0.5 : -100) : T, small = area.h < 420, off = cam ? RC.ar.offset(w, h, dt, name === 'letter' || !S.run || T < -1 || T > 10) : { x: 0, y: 0 }, at = { x: area.x + off.x, y: area.y + off.y, w: area.w, h: area.h };
     /* the room goes darker as the count begins, the way people switch the lights off */
     light = calm ? 0.42 : K.lerp(0.92, name === 'letter' ? 0.5 : 0.34, S.run ? K.inOut(K.seg(T, S.from, S.from + 2)) : 0);
     const f = { w, h, area: at, T: TT, time: calm ? 3 : (now % 1e7) / 1000, lift: small ? 0.2 : 0.14, grain: Math.max(1, Math.min(1.35, w / 900)), compact: small, sheetTop: 0.05, sheetH: small ? 0.8 : 0.76, ar: cam ? RC.ar : null, light, still: calm };
@@ -1399,10 +1403,7 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
   $('#camera').addEventListener('click', openCamera); $('#plain').addEventListener('click', () => { sound(true); go('stage'); }); $('#back').addEventListener('click', back);
   $('#sound').addEventListener('click', () => { hush(RC.sound.on); sound(!RC.sound.on); const T = clock(nowMs()); if (RC.sound.on && !RC.sound.playing && T > COUNT && T < 14) RC.sound.play(T, card().template); });
   for (const e of ['pointerup', 'keydown']) document.addEventListener(e, () => RC.sound.unlock(), { once: true });
-  const typed = (e) => { if (e && e.isComposing) return; const m = $('#msg'), n = $('#who'), v = L.clean(m.value, L.LIMITS.letter, true), u = L.clean(n.value, L.LIMITS.name); if (v !== m.value) m.value = v; if (u !== n.value) n.value = u; S.message = v; S.name = u; paint(); };
-  for (const s of ['#msg', '#who']) { $(s).addEventListener('input', typed); $(s).addEventListener('compositionend', () => typed()); }
-  $('#write').addEventListener('submit', (e) => { e.preventDefault(); typed(); document.activeElement.blur(); go('stage'); });
-  $('#openLetter').addEventListener('click', start); $('#copy').addEventListener('click', copy); $('#url').addEventListener('focus', (e) => e.target.select());
+  $('#openLetter').addEventListener('click', start);
   $('#momentVideo').addEventListener('click', () => { if (take) keep(take, 'revia-new-year-2027.' + (/mp4/.test(take.type) ? 'mp4' : 'webm')); }); $('#momentSave').addEventListener('click', () => { if (picture) keep(picture, 'revia-new-year-2027.png'); });
   $$('dialog').forEach((d) => { $('[data-close]', d).addEventListener('click', () => hide(d)); d.addEventListener('click', (e) => { if (e.target === d) hide(d); }); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('dialog[open]') && S.mode !== 'home') back(); });
@@ -1414,7 +1415,7 @@ window.RC = Object.assign(window.RC || {}, { qr: exports }); })();
     $$('dialog[open]').forEach(hide); const c = L.decode(location.hash); if (c && c.template === 'memory') c.template = 'space'; /* the photo style was retired */
     S.got = c && (c.message || c.name || c.replay || c.damaged || c.template === 'letter') ? c : null; S.kind = c ? c.template : 'space'; go('home');
   }
-  document.title = t('title'); $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); }); $('#camera').textContent = t('camera'); $('#camNote').textContent = t('camPrivate'); $('#msg').placeholder = t('defLetter'); $('#who').placeholder = t('namePh');
+  document.title = t('title'); $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); }); $('#camera').textContent = t('camera'); $('#camNote').textContent = t('camPrivate'); 
   $('#back').setAttribute('aria-label', t('back')); $$('[data-close]').forEach((b) => b.setAttribute('aria-label', t('close'))); $('#sound').setAttribute('aria-label', t('soundOn')); $('#soundText').textContent = t('unmute');
   if (/-CA\b/i.test(navigator.language || '')) $('#store').href = 'https://apps.apple.com/ca/app/revia-ar/id6777084690';
   open(); sync();
